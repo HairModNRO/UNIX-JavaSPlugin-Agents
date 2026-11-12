@@ -56,7 +56,11 @@ FILES = [  # duong dan trong payload/ == duong dan trong ~/.claude/
     "statusline.py",
 ]
 CODEGRAPH_NPM = "@colbymchenry/codegraph"
-DBHUB = "@bytebase/dbhub@1.6.1"
+DBHUB_PKG, DBHUB_VER = "@bytebase/dbhub", "1.6.1"
+JDB_MCP = "karellen-jdb-mcp==0.1.2"
+# karellen-jdb-mcp 0.1.2 chay `jdb -attach host:port`; tren Windows -attach dung shared memory nen luon loi.
+JDB_ATTACH_OLD = 'cmd = [jdb_path, "-attach", "%s:%d" % (host, port)]'
+JDB_ATTACH_NEW = 'cmd = [jdb_path, "-connect", "com.sun.jdi.SocketAttach:hostname=%s,port=%d" % (host, port)]  # javasplugin'
 MAVEN_IMAGE = "arvindand/maven-tools-mcp:3.2.4"
 JDTLS_URL = "https://download.eclipse.org/jdtls/snapshots/jdt-language-server-latest.tar.gz"
 JRE_URL = "https://api.adoptium.net/v3/binary/latest/25/ga/{os}/{arch}/jre/hotspot/normal/eclipse"
@@ -347,11 +351,25 @@ def step_jdb():
         report("OK", "lenh karellen-jdb-mcp")
     elif not shutil.which("uv"):
         report("SKIP", "lenh karellen-jdb-mcp", "can uv: " + HINTS["uv"][plat()])
-    elif run(["uv", "tool", "install", "karellen-jdb-mcp"]):
+    elif run(["uv", "tool", "install", JDB_MCP]):
         on_path = DRY or shutil.which("karellen-jdb-mcp")
         report("DONE", "lenh karellen-jdb-mcp", "" if on_path else "chua co tren PATH: chay 'uv tool update-shell' roi mo terminal moi")
     else:
-        report("FAIL", "lenh karellen-jdb-mcp", "uv tool install karellen-jdb-mcp")
+        report("FAIL", "lenh karellen-jdb-mcp", "uv tool install " + JDB_MCP)
+        return
+    if IS_WIN and shutil.which("uv"):
+        root = Path(output(["uv", "tool", "dir"], True).strip())
+        files = list(root.glob("karellen-jdb-mcp/**/karellen_jdb_mcp/jdb_session.py"))
+        text = files[0].read_text(encoding="utf-8") if files else ""
+        if JDB_ATTACH_NEW in text:
+            report("OK", "va karellen-jdb-mcp cho Windows (attach qua socket)")
+        elif JDB_ATTACH_OLD in text:
+            if not DRY:
+                files[0].write_text(text.replace(JDB_ATTACH_OLD, JDB_ATTACH_NEW), encoding="utf-8")
+            report("DONE", "va karellen-jdb-mcp cho Windows (attach qua socket)", str(files[0]))
+        else:
+            report("SKIP" if DRY and not files else "FAIL", "va karellen-jdb-mcp cho Windows",
+                   "khong thay dong can va (khac ban 0.1.2?): jdb attach se loi tren Windows")
     if not shutil.which("jdb"):
         report("SKIP", "jdb tren PATH", "karellen-jdb-mcp can jdb: " + HINTS["jdb"][plat()])
 
@@ -392,13 +410,22 @@ def step_mcp(args):
         else:
             report("SKIP", "MCP mysql", "chua co thong tin DB: chay lai voi --mysql-host ... (mat khau qua env MYSQL_PWD)")
         return
+    # Cai san DBHub vao thu muc rieng: lan dau `npx` tai mat ~40s > timeout 30s cua MCP, bi giet giua chung
+    # lam hong cache npx. Duong dan tu tinh (npm che chuoi giong UUID trong output cua no).
+    prefix = data_dir() / "dbhub"
+    pkg = prefix / "node_modules" / DBHUB_PKG / "package.json"
+    entry = pkg.parent / "dist" / "index.js"
+    have = pkg.is_file() and json.loads(pkg.read_text(encoding="utf-8")).get("version") == DBHUB_VER
+    if not have and not run(["npm", "install", "--prefix", str(prefix), "%s@%s" % (DBHUB_PKG, DBHUB_VER)]):
+        report("FAIL", "MCP mysql", "npm install %s@%s" % (DBHUB_PKG, DBHUB_VER))
+        return
     if "mysql" in servers:
         run(["claude", "mcp", "remove", "mysql", "--scope", "user"])
     cmd = ["claude", "mcp", "add", "--scope", "user", "mysql"]
     for kv in ("DB_TYPE=mysql", "DB_HOST=" + args.mysql_host, "DB_PORT=%d" % args.mysql_port,
                "DB_USER=" + args.mysql_user, "DB_PASSWORD=" + os.environ.get("MYSQL_PWD", ""), "DB_NAME=" + args.mysql_db):
         cmd += ["-e", kv]
-    cmd += ["--"] + (["cmd", "/c"] if IS_WIN else []) + ["npx", "-y", DBHUB, "--transport", "stdio"]
+    cmd += ["--", "node", str(entry), "--transport", "stdio"]
     ok = run(cmd)
     report("DONE" if ok else "FAIL", "MCP mysql",
            "%s@%s:%d/%s" % (args.mysql_user, args.mysql_host, args.mysql_port, args.mysql_db))

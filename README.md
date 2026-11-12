@@ -60,7 +60,7 @@ Mỗi lần cài, `settings.json`, `CLAUDE.md`, `~/.claude.json` và các file s
 
 - plugin: `claude plugin uninstall <tên>`; MCP: `claude mcp remove <tên> -s user`
 - lệnh jdtls: `uv tool uninstall javasplugin-jdtls`; karellen: `uv tool uninstall karellen-jdb-mcp`
-- dữ liệu jdtls + JRE 25: xóa `%LOCALAPPDATA%\javasplugin` (Windows) hoặc `~/.local/share/javasplugin`
+- dữ liệu jdtls + JRE 25 + DBHub: xóa `%LOCALAPPDATA%\javasplugin` (Windows) hoặc `~/.local/share/javasplugin`
 
 ## Lưu ý
 
@@ -71,6 +71,9 @@ Mỗi lần cài, `settings.json`, `CLAUDE.md`, `~/.claude.json` và các file s
   LSP vẫn báo không có server cho `.java` thì lỗi nằm phía Claude Code.
 - Eclipse JDT.LS hiện cần **Java 25**, nên bộ cài tải một JRE 25 riêng (~50 MB) chỉ cho jdtls dùng.
 - Windows báo **"Filename too long"** khi thêm marketplace: `git config --global core.longpaths true` rồi chạy lại.
+- **karellen-jdb-mcp trên Windows**: bản gốc 0.1.2 attach qua shared memory nên luôn lỗi; bộ cài ghim bản
+  0.1.2 và vá một dòng để attach qua socket. Đừng `uv tool upgrade karellen-jdb-mcp` trên Windows trừ khi
+  bản mới đã sửa lỗi này (chạy lại `install.py` sau khi nâng cấp để vá lại nếu cần).
 - `jdb` thường không có trên PATH (Oracle chỉ đưa java/javac vào `javapath`): thêm thư mục `bin` của JDK vào PATH.
 - Không hỗ trợ `CLAUDE_CONFIG_DIR`: bộ cài luôn ghi vào `~/.claude`.
 

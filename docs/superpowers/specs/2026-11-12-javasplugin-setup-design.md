@@ -55,7 +55,9 @@ tests/test_install.py                      ← unittest cho phần gộp setting
 - Plugin: `claude plugin marketplace add` / `claude plugin install --scope user`; đã có thì bỏ qua
   (so với `--json` của `list`).
 - MCP: `claude mcp add --scope user`; kiểm tra tồn tại bằng cách đọc `~/.claude.json` (không gọi
-  `claude mcp get` vì lệnh đó khởi động server). Trên Windows lệnh `npx` bọc `cmd /c`.
+  `claude mcp get` vì lệnh đó khởi động server).
+- DBHub cài sẵn bằng `npm install --prefix <data>/dbhub` và chạy `node <data>/dbhub/.../dist/index.js`
+  (không dùng `npx`: lần đầu tải ~40s > timeout 30s của MCP, bị giết giữa chừng làm hỏng cache npx).
 - MySQL: chỉ đăng ký khi có `--mysql-host`; mật khẩu lấy từ env `MYSQL_PWD` (không qua cờ). Thông tin
   truyền cho DBHub qua env `DB_TYPE/DB_HOST/DB_PORT/DB_USER/DB_PASSWORD/DB_NAME`. Có rồi thì thay.
 
@@ -75,6 +77,11 @@ tests/test_install.py                      ← unittest cho phần gộp setting
   `${XDG_DATA_HOME:-~/.local/share}/javasplugin` (Linux/macOS).
 - karellen-jdb-mcp (plugin) chạy lệnh `karellen-jdb-mcp` → cần `uv tool install karellen-jdb-mcp`
   (Python ≥ 3.11) và `jdb` trên PATH (Oracle `javapath` không có `jdb`).
+- karellen-jdb-mcp 0.1.2 chạy `jdb -attach host:port`; trên Windows `-attach` dùng shared memory nên luôn lỗi
+  (`shmemBase_attach failed`). Bộ cài ghim 0.1.2 và (chỉ trên Windows) vá đúng dòng đó thành
+  `-connect com.sun.jdi.SocketAttach:hostname=..,port=..`; không thấy dòng → báo FAIL, không vá mù.
+- npm che chuỗi giống UUID trong output (`npm root -g` có thể trả đường dẫn chứa `***`) → không đọc
+  đường dẫn từ output của npm.
 - DBHub 1.6.1 cần Node ≥ 22.5. maven-tools cần Docker (tải image trước để MCP khởi động nhanh).
 
 ## Ngoài phạm vi
