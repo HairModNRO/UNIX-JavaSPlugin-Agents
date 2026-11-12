@@ -22,6 +22,7 @@ import tempfile
 import time
 import urllib.request
 import zipfile
+from urllib.parse import quote
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent
@@ -165,7 +166,7 @@ def resolve(cmd):
 
 def run(cmd):
     """Chay lenh co ghi (in ra truoc, che mat khau). True neu thanh cong; dry-run: chi in."""
-    shown = ["DB_PASSWORD=***" if a.startswith("DB_PASSWORD=") else a for a in cmd]
+    shown = [re.sub(r"^(DSN=mysql://[^:@/]*:)[^@]*@", r"\1***@", a) for a in cmd]
     print("    $ " + " ".join(shown))
     if DRY:
         return True
@@ -422,9 +423,10 @@ def step_mcp(args):
     if "mysql" in servers:
         run(["claude", "mcp", "remove", "mysql", "--scope", "user"])
     cmd = ["claude", "mcp", "add", "--scope", "user", "mysql"]
-    for kv in ("DB_TYPE=mysql", "DB_HOST=" + args.mysql_host, "DB_PORT=%d" % args.mysql_port,
-               "DB_USER=" + args.mysql_user, "DB_PASSWORD=" + os.environ.get("MYSQL_PWD", ""), "DB_NAME=" + args.mysql_db):
-        cmd += ["-e", kv]
+    # DSN thay cho DB_*: DBHub coi DB_PASSWORD rong la thieu cau hinh (XAMPP mac dinh root khong mat khau).
+    pwd = os.environ.get("MYSQL_PWD", "")
+    auth = quote(args.mysql_user, safe="") + (":" + quote(pwd, safe="") if pwd else "")
+    cmd += ["-e", "DSN=mysql://%s@%s:%d/%s" % (auth, args.mysql_host, args.mysql_port, quote(args.mysql_db, safe=""))]
     cmd += ["--", "node", str(entry), "--transport", "stdio"]
     ok = run(cmd)
     report("DONE" if ok else "FAIL", "MCP mysql",

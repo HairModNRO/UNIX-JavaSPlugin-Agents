@@ -43,7 +43,12 @@ python install.py --dry-run    # xem các bước sẽ làm
 python install.py              # cài; chạy lại bao nhiêu lần cũng được
 ```
 
-Thêm MySQL MCP lúc nào cũng được. Mật khẩu truyền qua biến môi trường, không qua cờ:
+Thêm MySQL MCP lúc nào cũng được. MySQL của XAMPP mặc định: `127.0.0.1:3306`, user `root`, **không mật khẩu**
+(cứ để trống `MYSQL_PWD`), và phải bấm Start MySQL trong XAMPP Control Panel thì MCP mới kết nối được:
+
+- `python install.py --mysql-host 127.0.0.1 --mysql-user root --mysql-db nro_account`
+
+Có mật khẩu thì truyền qua biến môi trường, không qua cờ:
 
 - Bash: `MYSQL_PWD='mat-khau' python3 install.py --mysql-host 127.0.0.1 --mysql-user root --mysql-db ten_db`
 - PowerShell: `$env:MYSQL_PWD='mat-khau'; python install.py --mysql-host 127.0.0.1 --mysql-user root --mysql-db ten_db`

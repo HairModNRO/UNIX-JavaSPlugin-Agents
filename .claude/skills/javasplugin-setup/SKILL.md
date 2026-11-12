@@ -43,8 +43,12 @@ Re-run `--check` until the required tools are OK.
 
 AskUserQuestion: configure the MySQL MCP (DBHub) now, or later?
 
-- Now: ask in chat for host, port (default 3306), user, database, password. Say plainly that Claude Code
-  stores MCP env values in plaintext in `~/.claude.json` and that the password stays in this transcript.
+- Now: ask in chat for host, port, user, database, password. The user's MySQL is usually XAMPP
+  (MariaDB): offer its defaults - host 127.0.0.1, port 3306, user root, empty password - and list the
+  databases (`C:\xampp\mysql\bin\mysql.exe -h127.0.0.1 -uroot -e "SHOW DATABASES"`) so they can pick one.
+  XAMPP's MySQL must be running (XAMPP Control Panel -> MySQL -> Start) for the MCP to connect. Empty
+  password: leave MYSQL_PWD unset. If there is a password, say plainly that Claude Code stores it in
+  plaintext in `~/.claude.json` and that it stays in this transcript.
 - Pass the password only through the env var `MYSQL_PWD`, never as a flag:
   - Bash: `MYSQL_PWD='<pwd>' <py> install.py --mysql-host H --mysql-port P --mysql-user U --mysql-db D`
   - PowerShell: `$env:MYSQL_PWD='<pwd>'; <py> install.py --mysql-host H --mysql-port P --mysql-user U --mysql-db D; Remove-Item Env:MYSQL_PWD`
