@@ -1,0 +1,15 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "javasplugin-jdtls"
+version = "1.0.0"
+description = "Lenh jdtls cho plugin jdtls-lsp: chay Eclipse JDT.LS bang JRE 25 rieng (UNIX-JavaSPlugin-Agents)"
+requires-python = ">=3.9"
+
+[project.scripts]
+jdtls = "jdtls_shim:main"
+
+[tool.hatch.build.targets.wheel]
+include = ["jdtls_shim.py"]
