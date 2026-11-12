@@ -408,7 +408,7 @@ def main(argv=None):
     global DRY
     for stream in (sys.stdout, sys.stderr):
         try:
-            stream.reconfigure(encoding="utf-8", errors="replace")
+            stream.reconfigure(encoding="utf-8", errors="replace", line_buffering=True)  # dung thu tu voi output lenh con
         except AttributeError:
             pass
     ap = argparse.ArgumentParser(description="Cai UNIX-JavaSPlugin agent kit vao ~/.claude")
