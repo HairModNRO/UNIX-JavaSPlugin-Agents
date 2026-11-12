@@ -431,6 +431,32 @@ def step_mcp(args):
            "%s@%s:%d/%s" % (args.mysql_user, args.mysql_host, args.mysql_port, args.mysql_db))
 
 
+def verify():
+    """Kiem chung sau khi cai, khong phu thuoc shell. Tra ve so muc loi."""
+    print("== Kiem chung ==")
+    with tempfile.TemporaryDirectory() as d:
+        (Path(d) / "SESSION_HANDOFF.md").write_text("# SESSION_HANDOFF\n## Next step\nverify-token-42\n", encoding="utf-8")
+        env = {k: v for k, v in os.environ.items() if k != "CLAUDE_PROJECT_DIR"}
+        hook = subprocess.run([sys.executable, "-I", str(CLAUDE_DIR / "hooks" / "session_handoff.py"), "session-start"],
+                              input=json.dumps({"cwd": d, "source": "startup"}), capture_output=True, text=True,
+                              encoding="utf-8", env=env)
+        report("OK" if "verify-token-42" in hook.stdout else "FAIL", "hook session-start in SESSION_HANDOFF.md", hook.stderr.strip()[-200:])
+    line = subprocess.run([sys.executable, "-I", str(CLAUDE_DIR / "statusline.py")], input="{}", capture_output=True,
+                          text=True, encoding="utf-8")
+    report("OK" if line.returncode == 0 and line.stdout.strip() else "FAIL", "statusline in ra dong trang thai")
+    have = {p.get("id") for p in json.loads(output(["claude", "plugin", "list", "--json"], True) or "[]")
+            if p.get("scope") == "user" and p.get("enabled")}
+    missing = [p for p in PLUGINS if p not in have]
+    report("FAIL" if missing else "OK", "%d plugin user scope dang bat" % (len(PLUGINS) - len(missing)), ", ".join(missing))
+    servers = user_mcp_servers()
+    report("OK" if "codegraph" in servers else "FAIL", "MCP codegraph da dang ky")
+    for name in ("mysql", "maven-tools"):
+        report("OK" if name in servers else "SKIP", "MCP %s da dang ky" % name)
+    for cmd in ("codegraph", "karellen-jdb-mcp", "jdtls", "jdb"):
+        report("OK" if shutil.which(cmd) else ("FAIL" if cmd == "codegraph" else "SKIP"), "lenh %s tren PATH" % cmd)
+    return sum(1 for r in RESULTS if r[0] == "FAIL")
+
+
 def main(argv=None):
     global DRY
     for stream in (sys.stdout, sys.stderr):
@@ -441,6 +467,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="Cai UNIX-JavaSPlugin agent kit vao ~/.claude")
     ap.add_argument("--check", action="store_true", help="chi kiem tra may, khong sua gi")
     ap.add_argument("--dry-run", action="store_true", help="in cac buoc se lam, khong sua gi")
+    ap.add_argument("--verify", action="store_true", help="kiem chung ban cai hien tai (hook, statusline, plugin, MCP, lenh)")
     ap.add_argument("--mysql-host")
     ap.add_argument("--mysql-port", type=int, default=3306)
     ap.add_argument("--mysql-user")
@@ -449,6 +476,8 @@ def main(argv=None):
     if args.mysql_host and not (args.mysql_user and args.mysql_db):
         ap.error("--mysql-host can kem --mysql-user va --mysql-db")
 
+    if args.verify:
+        return 1 if verify() else 0
     missing = check_prereqs()
     if args.check:
         return 0

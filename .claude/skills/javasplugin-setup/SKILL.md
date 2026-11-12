@@ -63,16 +63,11 @@ and re-run (safe, idempotent):
 
 ## 5. Verify - show the evidence
 
-- `claude plugin list`: these 9 at user scope - superpowers, jvm-languages, backend-development,
-  database-design, database-migrations, database-cloud-optimization, developer-essentials, jdtls-lsp,
-  karellen-jdb-mcp.
+- `<py> install.py --verify`: checks the session-start hook (temp SESSION_HANDOFF.md), the statusline,
+  the 9 user-scope plugins, the registered MCP servers and the `codegraph`/`karellen-jdb-mcp`/`jdtls`/`jdb`
+  commands. Exit 0 = no FAIL. Do not write your own hook/statusline test scripts; use this.
 - `claude mcp list`: codegraph connected; mysql connected only if the DB is reachable; maven-tools only
-  with Docker. The karellen-jdb-mcp server comes from its plugin and appears after a restart.
-- Hook: make a temp dir holding a small `SESSION_HANDOFF.md`, pipe `{"cwd": "<that dir>", "source": "startup"}`
-  into `<py> -I ~/.claude/hooks/session_handoff.py session-start` with CLAUDE_PROJECT_DIR unset: it must
-  print the file.
-- Statusline: pipe `{}` into `<py> -I ~/.claude/statusline.py`: it must print one status line.
-- `jdtls` and `karellen-jdb-mcp` resolve on PATH (`where` on Windows, `command -v` elsewhere).
+  with Docker; karellen-jdb-mcp (from its plugin) connected when `jdb` is on PATH.
 
 ## 6. Report
 
